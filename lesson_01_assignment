@@ -1,0 +1,51 @@
+Question 1
+# this is in the Excel
+49, guy.barrows@smitham-padberg.example
+50, alonso.marquardt@hessel.example
+# this is in the development.sqlite3
+49, felipe_goyette@rogahn.example
+50, lacresha.wilkinson@schultz.test
+
+First:
+I created a current_trimeter variable to use it later
+current_trimester= Trimester.find_by({year: 2025, term: 'Spring'})
+
+Second:
+I created a current_class variable to use it later
+current_class = CodingClass.find_by({title:'Intro to Programming'})
+
+Third:
+I use the stored variables with their data to get the current_course
+current_course = Course.find_by({coding_class_id: current_class.id, trimester_id: current_trimester.id})
+
+Fourth:
+I select two students enrolled in the course and store their Ids and emails in enrolled_students
+
+enrolled_students = Enrollment.includes(:student).where(course_id: current_course.id).order(created_at: :desc).limit(2).pluck('students.id','students.email')
+
+Enrollment Pluck (0.2ms)  SELECT "students"."id", "students"."email" FROM "enrollments" LEFT OUTER JOIN "students" ON "students"."id" = "enrollments"."student_id" WHERE "enrollments"."course_id" = 5 ORDER BY "enrollments"."created_at" DESC LIMIT 2 /*application='DocRails'*/
+=> [[50, "lacresha.wilkinson@schultz.test"], [49, "felipe_goyette@rogahn.example"]]
+
+Question 2
+# this is in the Excel
+23, slyvia@boyle.test
+24, belkis@schimmel.example
+25, trevor@homenick.example
+
+# this is in the development.sqlite3
+25, hunter_ward@hessel.test
+26, nelson@bashirian-christiansen.example
+27, tonja@leffler.example
+
+First:
+I get the enrollment Ids of the students enrolled in the Spring 2025 that doesn't have a final_grade
+not_final_grade_enrolled_students= Enrollment.where({final_grade: nil, course_id: current_course}).pluck('id')
+
+Second:
+We used the array from the frist step to run the query, including the mentor table to get the id and email of the mentors
+
+MentorEnrollmentAssignment.includes(:mentor).where(enrollment_id:not_final_grade_enrolled_students).pluck('mentors.id','mentors.email')
+
+  MentorEnrollmentAssignment Pluck (0.1ms)  SELECT "mentors"."id", "mentors"."email" FROM "mentor_enrollment_assignments" LEFT OUTER JOIN "mentors" ON "mentors"."id" = "mentor_enrollment_assignments"."mentor_id" WHERE "mentor_enrollment_assignments"."enrollment_id" IN (73, 76, 79) /*application='DocRails'*/
+=> [[25, "hunter_ward@hessel.test"], [26, "nelson@bashirian-christiansen.example"], [27, "tonja@leffler.example"]]
+doc-rails(dev)> 
