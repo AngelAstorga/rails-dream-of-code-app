@@ -1,0 +1,245 @@
+Question 1
+# Getting the id from the last trimester
+doc-rails(dev)> Trimester.last
+  Trimester Load (0.2ms)  SELECT "trimesters".* FROM "trimesters" ORDER BY "trimesters"."id" DESC LIMIT 1 /*application='DocRails'*/
+=>
+#<Trimester:0x00007f50e7149b20
+ id: 8,
+ year: "2026",
+ term: "Spring",
+ application_deadline: "2026-02-15",
+ start_date: "2026-03-01",
+ end_date: "2026-06-30",
+ created_at: "2026-12-22 19:39:08.083626000 +0000",
+ updated_at: "2026-12-22 19:39:08.083626000 +0000">
+
+ # Testing the Create
+ Course.create({coding_class_id:1,trimester_id:8})
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  CodingClass Load (0.3ms)  SELECT "coding_classes".* FROM "coding_classes" WHERE "coding_classes"."id" = 1 LIMIT 1 /*application='DocRails'*/
+  Trimester Load (0.0ms)  SELECT "trimesters".* FROM "trimesters" WHERE "trimesters"."id" = 8 LIMIT 1 /*application='DocRails'*/
+  Course Create (0.2ms)  INSERT INTO "courses" ("coding_class_id", "trimester_id", "max_enrollment", "created_at", "updated_at") VALUES (1, 8, NULL, '2026-12-22 21:23:33.452109', '2026-12-22 21:23:33.452109') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (1.8ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=>
+#<Course:0x00007f50e7146920
+ id: 36,
+ coding_class_id: 1,
+ trimester_id: 8,
+ max_enrollment: nil,
+ created_at: "2026-12-22 21:23:33.452109000 +0000",
+ updated_at: "2026-12-22 21:23:33.452109000 +0000">
+
+ #modifying the last created Course because the max_enrollment is nil
+
+ course_to_update= Course.last
+  Course Load (0.1ms)  SELECT "courses".* FROM "courses" ORDER BY "courses"."id" DESC LIMIT 1 /*application='DocRails'*/
+=>
+#<Course:0x00007f50e714ab60
+...
+doc-rails(dev)> course_to_update.max_enrollment = 25
+=> 25
+doc-rails(dev)> course_to_update.save!
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  Course Update (0.6ms)  UPDATE "courses" SET "max_enrollment" = 25, "updated_at" = '2026-12-22 21:24:53.473651' WHERE "courses"."id" = 36 /*application='DocRails'*/
+  TRANSACTION (0.2ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=> true
+doc-rails(dev)> Course.last
+  Course Load (0.8ms)  SELECT "courses".* FROM "courses" ORDER BY "courses"."id" DESC LIMIT 1 /*application='DocRails'*/
+=>
+#<Course:0x00007f50e714e760
+ id: 36,
+ coding_class_id: 1,
+ trimester_id: 8,
+ max_enrollment: 25,
+ created_at: "2026-12-22 21:23:33.452109000 +0000",
+ updated_at: "2026-12-22 21:24:53.473651000 +0000">
+
+# Testing the loop
+doc-rails(dev)* courses.each do |course|
+doc-rails(dev)*   puts "Course title #{course.title}"
+doc-rails(dev)> end
+Course title Intro to Programming
+Course title React
+Course title NodeJS
+Course title Ruby on Rails
+Course title Python
+=>
+[#<CodingClass:0x00007f50e709b408
+  id: 1,
+  title: "Intro to Programming",
+  description: "Learn the basics of web development, including HTM...",
+  created_at: "2026-12-14 04:13:28.020344000 +0000",
+  updated_at: "2026-12-14 04:13:28.020344000 +0000">,
+ #<CodingClass:0x00007f50e709b2c8
+  id: 2,
+  title: "React",
+  description: "Learn frontend web development with the React fram...",
+  created_at: "2026-12-14 04:13:28.025522000 +0000",
+  updated_at: "2026-12-14 04:13:28.025522000 +0000">,
+ #<CodingClass:0x00007f50e709b188
+  id: 3,
+  title: "NodeJS",
+  description: "Learn the basics of backend web development using ...",
+  created_at: "2026-12-14 04:13:28.027424000 +0000",
+  updated_at: "2026-12-14 04:13:28.027424000 +0000">,
+ #<CodingClass:0x00007f50e709b048
+  id: 4,
+  title: "Ruby on Rails",
+  description: "Learn the basics of Ruby and the Ruby on Rails fra...",
+  created_at: "2026-12-14 04:13:28.030879000 +0000",
+  updated_at: "2026-12-14 04:13:28.030879000 +0000">,
+ #<CodingClass:0x00007f50e709af08
+  id: 5,
+  title: "Python",
+  description: "Learn the basics of Python.",
+
+  # Deleting the created Course
+
+doc-rails(dev)> course_to_delete = Course.last
+  Course Load (0.1ms)  SELECT "courses".* FROM "courses" ORDER BY "courses"."id" DESC LIMIT 1 /*application='DocRails'*/
+=>
+#<Course:0x00007f50e7144c60
+...
+doc-rails(dev)> course_to_delete.destroy!
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  Course Destroy (0.5ms)  DELETE FROM "courses" WHERE "courses"."id" = 36 /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=>
+#<Course:0x00007f50e7144c60
+ id: 36,
+ coding_class_id: 1,
+ trimester_id: 8,
+ max_enrollment: 25,
+ created_at: "2026-12-22 21:23:33.452109000 +0000",
+ updated_at: "2026-12-22 21:24:53.473651000 +0000">
+
+ # Creating all courses for the trimester
+  
+  doc-rails(dev)* courses.each do |course|
+doc-rails(dev)*   Course.create({coding_class_id:course.id, trimester_id:8, max_enrollment: 25})
+doc-rails(dev)> end
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  CodingClass Load (0.6ms)  SELECT "coding_classes".* FROM "coding_classes" WHERE "coding_classes"."id" = 1 LIMIT 1 /*application='DocRails'*/
+  Trimester Load (0.1ms)  SELECT "trimesters".* FROM "trimesters" WHERE "trimesters"."id" = 8 LIMIT 1 /*application='DocRails'*/
+  Course Create (0.2ms)  INSERT INTO "courses" ("coding_class_id", "trimester_id", "max_enrollment", "created_at", "updated_at") VALUES (1, 8, 25, '2026-12-22 21:38:41.515268', '2026-12-22 21:38:41.515268') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+  TRANSACTION (0.0ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  CodingClass Load (0.3ms)  SELECT "coding_classes".* FROM "coding_classes" WHERE "coding_classes"."id" = 2 LIMIT 1 /*application='DocRails'*/
+  Trimester Load (0.1ms)  SELECT "trimesters".* FROM "trimesters" WHERE "trimesters"."id" = 8 LIMIT 1 /*application='DocRails'*/
+  Course Create (0.1ms)  INSERT INTO "courses" ("coding_class_id", "trimester_id", "max_enrollment", "created_at", "updated_at") VALUES (2, 8, 25, '2026-12-22 21:38:41.518025', '2026-12-22 21:38:41.518025') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+  TRANSACTION (0.0ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  CodingClass Load (0.3ms)  SELECT "coding_classes".* FROM "coding_classes" WHERE "coding_classes"."id" = 3 LIMIT 1 /*application='DocRails'*/
+  Trimester Load (0.1ms)  SELECT "trimesters".* FROM "trimesters" WHERE "trimesters"."id" = 8 LIMIT 1 /*application='DocRails'*/
+  Course Create (0.1ms)  INSERT INTO "courses" ("coding_class_id", "trimester_id", "max_enrollment", "created_at", "updated_at") VALUES (3, 8, 25, '2026-12-22 21:38:41.520277', '2026-12-22 21:38:41.520277') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+  TRANSACTION (0.0ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  CodingClass Load (0.2ms)  SELECT "coding_classes".* FROM "coding_classes" WHERE "coding_classes"."id" = 4 LIMIT 1 /*application='DocRails'*/
+  Trimester Load (0.0ms)  SELECT "trimesters".* FROM "trimesters" WHERE "trimesters"."id" = 8 LIMIT 1 /*application='DocRails'*/
+  Course Create (0.1ms)  INSERT INTO "courses" ("coding_class_id", "trimester_id", "max_enrollment", "created_at", "updated_at") VALUES (4, 8, 25, '2026-12-22 21:38:41.522442', '2026-12-22 21:38:41.522442') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+  TRANSACTION (0.0ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  CodingClass Load (0.2ms)  SELECT "coding_classes".* FROM "coding_classes" WHERE "coding_classes"."id" = 5 LIMIT 1 /*application='DocRails'*/
+  Trimester Load (0.0ms)  SELECT "trimesters".* FROM "trimesters" WHERE "trimesters"."id" = 8 LIMIT 1 /*application='DocRails'*/
+  Course Create (0.1ms)  INSERT INTO "courses" ("coding_class_id", "trimester_id", "max_enrollment", "created_at", "updated_at") VALUES (5, 8, 25, '2026-12-22 21:38:41.523984', '2026-12-22 21:38:41.523984') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=>
+[#<CodingClass:0x00007f50e709b408
+  id: 1,
+  title: "Intro to Programming",
+  description: "Learn the basics of web development, including HTM...",
+  created_at: "2026-12-14 04:13:28.020344000 +0000",
+  updated_at: "2026-12-14 04:13:28.020344000 +0000">,
+ #<CodingClass:0x00007f50e709b2c8
+  id: 2,
+  title: "React",
+  description: "Learn frontend web development with the React fram...",
+  created_at: "2026-12-14 04:13:28.025522000 +0000",
+  updated_at: "2026-12-14 04:13:28.025522000 +0000">,
+ #<CodingClass:0x00007f50e709b188
+  id: 3,
+  title: "NodeJS",
+  description: "Learn the basics of backend web development using ...",
+  created_at: "2026-12-14 04:13:28.027424000 +0000",
+  updated_at: "2026-12-14 04:13:28.027424000 +0000">,
+ #<CodingClass:0x00007f50e709b048
+  id: 4,
+  title: "Ruby on Rails",
+  description: "Learn the basics of Ruby and the Ruby on Rails fra...",
+  created_at: "2026-12-14 04:13:28.030879000 +0000",
+  updated_at: "2026-12-14 04:13:28.030879000 +0000">,
+ #<CodingClass:0x00007f50e709af08
+  id: 5,
+  title: "Python",
+  description: "Learn the basics of Python.",
+
+  Question 2
+  # Creating the student
+  doc-rails(dev)> Student.create({first_name:'angel', last_name:'astorga', email:'astorga_ms@hotmail.com'})
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  Student Exists? (0.5ms)  SELECT 1 AS one FROM "students" WHERE "students"."email" = 'astorga_ms@hotmail.com' LIMIT 1 /*application='DocRails'*/
+  Student Create (0.2ms)  INSERT INTO "students" ("first_name", "last_name", "email", "created_at", "updated_at") VALUES ('angel', 'astorga', 'astorga_ms@hotmail.com', '2026-12-22 21:50:19.164518', '2026-12-22 21:50:19.164518') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.2ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=>
+#<Student:0x00007f50e75405a8
+ id: 51,
+ first_name: "angel",
+ last_name: "astorga",
+ email: "[FILTERED]",
+ created_at: "2026-12-22 21:50:19.164518000 +0000",
+ updated_at: "2026-12-22 21:50:19.164518000 +0000">
+
+# Enrolling the student to  Intro to Programming course for the Spring 2026 trimester
+
+doc-rails(dev)> Enrollment.create(course_id:37, student_id:51)
+  TRANSACTION (0.0ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  Course Load (0.2ms)  SELECT "courses".* FROM "courses" WHERE "courses"."id" = 37 LIMIT 1 /*application='DocRails'*/
+  Student Load (0.0ms)  SELECT "students".* FROM "students" WHERE "students"."id" = 51 LIMIT 1 /*application='DocRails'*/
+  Enrollment Create (0.1ms)  INSERT INTO "enrollments" ("course_id", "student_id", "final_grade", "created_at", "updated_at") VALUES (37, 51, NULL, '2026-12-22 22:19:14.581325', '2026-12-22 22:19:14.581325') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=>
+#<Enrollment:0x00007f50e7147be0
+ id: 91,
+ course_id: 37,
+ student_id: 51,
+ final_grade: nil,
+ created_at: "2026-12-22 22:19:14.581325000 +0000",
+ updated_at: "2026-12-22 22:19:14.581325000 +0000">
+ 
+ # checking the mentors with no more than 2 assignments
+doc-rails(dev)> MentorEnrollmentAssignment.group(:mentor_id).having("COUNT(*) <= 2").pluck(:mentor_id)
+  MentorEnrollmentAssignment Pluck (0.1ms)  SELECT "mentor_enrollment_assignments"."mentor_id" FROM "mentor_enrollment_assignments" GROUP BY "mentor_enrollment_assignments"."mentor_id" HAVING (COUNT(*) <= 2) /*application='DocRails'*/
+=> [22, 31]
+
+# assigning the mentor to the new enrollment
+
+doc-rails(dev)> MentorEnrollmentAssignment.create(mentor_id: 31, enrollment_id:91)
+  TRANSACTION (0.1ms)  BEGIN immediate TRANSACTION /*application='DocRails'*/
+  Mentor Load (0.5ms)  SELECT "mentors".* FROM "mentors" WHERE "mentors"."id" = 31 LIMIT 1 /*application='DocRails'*/
+  Enrollment Load (0.1ms)  SELECT "enrollments".* FROM "enrollments" WHERE "enrollments"."id" = 91 LIMIT 1 /*application='DocRails'*/
+  MentorEnrollmentAssignment Exists? (0.1ms)  SELECT 1 AS one FROM "mentor_enrollment_assignments" WHERE "mentor_enrollment_assignments"."enrollment_id" = 91 LIMIT 1 /*application='DocRails'*/
+  MentorEnrollmentAssignment Create (0.2ms)  INSERT INTO "mentor_enrollment_assignments" ("mentor_id", "enrollment_id", "created_at", "updated_at") VALUES (31, 91, '2026-12-22 22:21:02.731286', '2026-12-22 22:21:02.731286') RETURNING "id" /*application='DocRails'*/
+  TRANSACTION (0.1ms)  COMMIT TRANSACTION /*application='DocRails'*/
+=>
+#<MentorEnrollmentAssignment:0x00007f50e709d208
+ id: 91,
+ mentor_id: 31,
+ enrollment_id: 91,
+ created_at: "2026-12-22 22:21:02.731286000 +0000",
+ updated_at: "2026-12-22 22:21:02.731286000 +0000">
+
+Question 3
+
+The user of my app are chess players and admins
+The core scenarios are:
+Chess Player:
+- Can create a match
+- Can sent the results
+- Can watch his chess history
+Admin:
+- can CRUD a chess player
+- can CRUD a match
+
+Question 4
+the ERD is a image lesson-02-erd
+
